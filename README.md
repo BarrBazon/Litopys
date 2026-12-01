@@ -2,7 +2,7 @@
 
 Архів для ворлдбілдингу українською, натхненний [Fantasia Archive](https://github.com/Elvanos/fantasia-archive-v1). Зроблений під телефон, працює без інтернету.
 
-**Відкрити:** https://barrbazon.github.io/litopys/
+**Відкрити:** https://barrbazon.github.io/Litopys/
 
 ## Що вміє
 
