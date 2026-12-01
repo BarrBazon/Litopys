@@ -11,9 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23b8402c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%D0%9B%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Forum&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 /*
 VOICE: тихий архівний каталог — стримано, точно, без прикрас.
@@ -193,6 +191,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const now=()=>Date.now();
 const coll=new Intl.Collator('uk',{sensitivity:'base',numeric:true});
 const clone=o=>JSON.parse(JSON.stringify(o));
+const NATIVE=(()=>{try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch{return false}})();
 const LS={get(k,d){try{const v=localStorage.getItem('litopys.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('litopys.'+k,JSON.stringify(v))}catch{}}};
 const IC={
  back:'<path d="M15 5l-7 7 7 7"/>',home:'<path d="M4 19V8l8-4 8 4v11"/><path d="M4 19h16M9 19v-6h6v6"/>',
@@ -650,7 +649,7 @@ function vTags(r){
 function vSettings(){
  setTop('Більше',{backBtn:st.nav.length>1&&!!W()});setTabs('settings');setFab(false);
  const ws=[...st.worlds].sort((a,b)=>coll.compare(a.name,b.name)),cnt=id=>{let n=0;for(const d of st.docs.values())if(d.w===id)n++;return n};
- const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const standalone=NATIVE||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  app.innerHTML=`<div class="hero"><h1>Більше</h1></div>${storeBanner()}
  <div class="sec"><h2>Світи</h2></div><div class="list">${ws.map(w=>`<button class="row" data-act="switchWorld" data-id="${w.id}"><span class="seal ${w.id===st.wid?'g2':'g1'}" aria-hidden="true">${esc((w.name||'?').slice(0,1).toUpperCase())}</span><span class="tx"><span class="nm">${esc(w.name)}</span><span class="ds">${cnt(w.id)} док.${w.id===st.wid?' · відкритий зараз':''}</span></span></button>`).join('')||'<div class="empty">Світів ще немає</div>'}</div>
  <div class="acts"><button class="btn" data-act="newWorld">${ico('plus')}Новий світ</button>${W()?`<button class="btn" data-act="renameWorld">Перейменувати</button><button class="btn dng" data-act="delWorld">Видалити світ</button>`:''}<button class="btn" data-act="demo">Додати приклад</button></div>
@@ -671,6 +670,8 @@ async function download(name,data){
  const text=JSON.stringify(data);let dl=null;
  try{dl=window.claude&&typeof window.claude.use==='function'?await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),1500))]):null}catch(e){}
  if(dl){try{await dl.save({filename:name,data:text});toast('Файл збережено')}catch(e){toast('Збереження скасовано')}return}
+ if(NATIVE){try{const C=window.Capacitor,r=await C.nativePromise('Filesystem','writeFile',{path:name,data:text,directory:'CACHE',encoding:'utf8',recursive:true});
+  await C.nativePromise('Share','share',{title:name,dialogTitle:'Куди зберегти резервну копію?',files:[r.uri]})}catch(e){const m=String(e&&e.message||e);if(!/cancel/i.test(m))copyText(text)}return}
  if(window.top!==window.self)return copyText(text);
  try{const b=new Blob([text],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Файл збережено')}catch{copyText(text)}}
 async function copyText(text){try{await navigator.clipboard.writeText(text);toast('Скопійовано')}catch{const ov=openSheet('Скопіюй вручну',`<textarea class="in" style="min-height:50vh" readonly>${esc(text)}</textarea>`);const ta=$('textarea',ov);ta.focus();ta.select()}}
@@ -800,7 +801,7 @@ async function boot(){
  if(store===IDB&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
  render()}
 boot();
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
+try{if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
 }
 </script>
 </body>

@@ -1,6 +1,6 @@
 // Літопис світів — service worker: робота без інтернету.
 // Щоб телефони підхопили нову версію, змінюй номер у VERSION.
-const VERSION = 'litopys-v1';
+const VERSION = 'litopys-v2';
 const SHELL = [
   './',
   './index.html',
@@ -8,7 +8,16 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './fonts/fonts.css',
+  './fonts/forum-cyrillic-400-normal.woff2',
+  './fonts/forum-latin-400-normal.woff2',
+  './fonts/onest-cyrillic-400-normal.woff2',
+  './fonts/onest-cyrillic-500-normal.woff2',
+  './fonts/onest-cyrillic-600-normal.woff2',
+  './fonts/onest-latin-400-normal.woff2',
+  './fonts/onest-latin-500-normal.woff2',
+  './fonts/onest-latin-600-normal.woff2'
 ];
 
 self.addEventListener('install', e => {
@@ -38,10 +47,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Шрифти Google і файли застосунку: з кешу, а в фоні оновлюємо.
-  const cacheable = url.origin === location.origin ||
-    url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-  if (!cacheable) return;
+  // Файли застосунку: з кешу, а в фоні оновлюємо.
+  if (url.origin !== location.origin) return;
 
   e.respondWith(
     caches.open(VERSION).then(cache =>

@@ -1,0 +1,75 @@
+name: Android APK
+
+# Збирає Android-застосунок після кожної зміни коду
+# і викладає його в Releases: https://github.com/BarrBazon/Litopys/releases/latest
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Встановити залежності
+        run: npm ci
+
+      - name: Зібрати веб-частину і передати в Android
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Ключ підпису із секрету
+        env:
+          LITOPYS_KEYSTORE: ${{ secrets.LITOPYS_KEYSTORE }}
+        run: |
+          if [ -z "$LITOPYS_KEYSTORE" ]; then
+            echo "::error::Немає секрету LITOPYS_KEYSTORE: Settings → Secrets and variables → Actions → New repository secret"
+            exit 1
+          fi
+          # Формат секрету: <пароль>.<ключ у base64>
+          pw="${LITOPYS_KEYSTORE%%.*}"
+          echo "::add-mask::$pw"
+          printf '%s' "${LITOPYS_KEYSTORE#*.}" | base64 -d > android/app/litopys.jks
+          echo "LITOPYS_KEYSTORE_PASSWORD=$pw" >> "$GITHUB_ENV"
+
+      - name: Зібрати APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -PlitopysVersionCode=${{ github.run_number }} \
+            -PlitopysVersionName=1.${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk ../litopys.apk
+
+      - name: Викласти в Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: Літопис світів 1.${{ github.run_number }}
+          make_latest: true
+          files: litopys.apk
+          body: |
+            Встановити: завантаж litopys.apk на телефоні й відкрий його.
+            Якщо застосунок уже стоїть, нова версія встановиться поверх, записи залишаться.
